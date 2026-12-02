@@ -1,0 +1,89 @@
+# glpiworkflow - Traduction française
+# Source MO : MO-GLPI-PLUGIN-002 §5.1
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: glpiworkflow 1.0.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-06-01 00:00+0000\n"
+"PO-Revision-Date: 2026-06-01 00:00+0000\n"
+"Language: fr_FR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "Workflow"
+msgstr "Workflow"
+
+msgid "Workflows"
+msgstr "Workflows"
+
+msgid "Workflows ITSM"
+msgstr "Workflows ITSM"
+
+msgid "Créer un workflow"
+msgstr "Créer un workflow"
+
+msgid "Nom du workflow"
+msgstr "Nom du workflow"
+
+msgid "Description"
+msgstr "Description"
+
+msgid "Type ITIL"
+msgstr "Type ITIL"
+
+msgid "Actif"
+msgstr "Actif"
+
+msgid "Ticket"
+msgstr "Ticket"
+
+msgid "Problème"
+msgstr "Problème"
+
+msgid "Changement"
+msgstr "Changement"
+
+msgid "Projet"
+msgstr "Projet"
+
+msgid "Ouvrir un ticket demande"
+msgstr "Ouvrir un ticket demande"
+
+msgid "Ajouter une tâche"
+msgstr "Ajouter une tâche"
+
+msgid "Ajouter un suivi"
+msgstr "Ajouter un suivi"
+
+msgid "Ajouter une solution et résoudre"
+msgstr "Ajouter une solution et résoudre"
+
+msgid "Changer le statut du ticket"
+msgstr "Changer le statut du ticket"
+
+msgid "Affecter à un groupe"
+msgstr "Affecter à un groupe"
+
+msgid "Étape précédente résolue"
+msgstr "Étape précédente résolue"
+
+msgid "Ticket ouvert depuis N heures"
+msgstr "Ticket ouvert depuis N heures"
+
+msgid "Pièce jointe ajoutée"
+msgstr "Pièce jointe ajoutée"
+
+msgid "Catalogue des actions"
+msgstr "Catalogue des actions"
+
+msgid "Actions disponibles"
+msgstr "Actions disponibles"
+
+msgid "Conditions disponibles"
+msgstr "Conditions disponibles"
+
+msgid "Execute scheduled GLPI workflows"
+msgstr "Exécuter les workflows GLPI planifiés"
