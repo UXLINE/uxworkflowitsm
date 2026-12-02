@@ -1,0 +1,17 @@
+{% extends "layout/page_without_tabs.html.twig" %}
+{% block content_title %}{{ __('Workflows ITSM') }}{% endblock %}
+{% block content_body %}
+<section id="workflow-app" class="wf-app" data-base="{{ base_url }}" data-token="{{ csrf_token }}"
+    data-id="{{ workflow_id }}" data-new="{{ new_workflow ? '1' : '0' }}"
+    data-create="{{ can_create ? '1' : '0' }}" data-update="{{ can_update ? '1' : '0' }}"
+    data-entity="{{ active_entity }}" aria-label="{{ __('Gestion des workflows') }}">
+    <nav class="wf-nav" aria-label="{{ __('Navigation workflows') }}">
+        <button type="button" data-view="list" class="wf-nav-button">{{ __('Mes workflows') }}</button>
+        {% if can_create %}<button type="button" data-view="templates" class="wf-nav-button">{{ __('Bibliothèque de modèles') }}</button>
+        <button type="button" data-view="new" class="btn btn-primary">+ {{ __('Créer un workflow') }}</button>{% endif %}
+    </nav>
+    <div id="wf-status" role="status" aria-live="polite" class="wf-status"></div>
+    <div id="wf-content" aria-busy="true"><div class="wf-empty">{{ __('Chargement des workflows…') }}</div></div>
+    <noscript><p>{{ __('Activez JavaScript pour utiliser le concepteur de workflows.') }}</p></noscript>
+</section>
+{% endblock %}
