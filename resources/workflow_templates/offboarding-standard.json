@@ -1,0 +1,164 @@
+{
+  "schema_version": 2,
+  "key": "offboarding-standard",
+  "name": "Offboarding collaborateur - standard",
+  "description": "Orchestre la désactivation d’identité, la révocation des accès, la récupération du matériel et la restitution/archivage.",
+  "category": "Identité & collaborateurs",
+  "risk_level": "high",
+  "prerequisites": [
+    "Le ticket doit être créé dans la catégorie de départ sélectionnée.",
+    "Les tâches de désactivation restent manuelles ou exécutées par les équipes responsables : aucune API IAM/M365 n’est appelée par ce modèle.",
+    "La récupération du matériel est pilotée par tâche ; le plugin actuel ne désaffecte pas automatiquement l’utilisateur de l’asset."
+  ],
+  "variables": {
+    "CATEGORY_OFFBOARDING": {
+      "label": "Catégorie ITIL - départ collaborateur",
+      "type": "itilcategory",
+      "required": true
+    },
+    "GROUP_IAM": {
+      "label": "Groupe IAM / annuaire",
+      "type": "group",
+      "required": true
+    },
+    "GROUP_APPS": {
+      "label": "Groupe applications / habilitations",
+      "type": "group",
+      "required": true
+    },
+    "GROUP_WORKPLACE": {
+      "label": "Groupe Workplace / parc",
+      "type": "group",
+      "required": true
+    },
+    "GROUP_M365": {
+      "label": "Groupe Microsoft 365 / données",
+      "type": "group",
+      "required": true
+    },
+    "TASK_DISABLE_IDENTITY": {
+      "label": "Modèle de tâche - désactivation identité",
+      "type": "tasktemplate",
+      "required": false
+    },
+    "TASK_REVOKE_ACCESS": {
+      "label": "Modèle de tâche - révocation accès",
+      "type": "tasktemplate",
+      "required": false
+    },
+    "TASK_RECOVER_ASSET": {
+      "label": "Modèle de tâche - récupération matériel",
+      "type": "tasktemplate",
+      "required": false
+    },
+    "TASK_DATA_HANDOVER": {
+      "label": "Modèle de tâche - transfert/archivage",
+      "type": "tasktemplate",
+      "required": false
+    }
+  },
+  "workflow": {
+    "name": "Offboarding collaborateur - standard",
+    "comment": "Modèle d’orchestration de départ. Ne remplace pas un connecteur IAM ou M365.",
+    "itil_type": "Ticket",
+    "trigger": {
+      "event": "item_add_or_update",
+      "criteria": {
+        "operator": "AND",
+        "criteria": [
+          {
+            "field": "itilcategories_id",
+            "operator": "equals",
+            "value": "{{CATEGORY_OFFBOARDING}}"
+          }
+        ]
+      },
+      "reexecution_policy": "once_per_object"
+    },
+    "steps": [
+      {
+        "name": "Désactiver l’identité",
+        "action_class": "GlpiPlugin\\Glpiworkflow\\Action\\AddTaskAction",
+        "config": {
+          "tasktemplates_id": "{{TASK_DISABLE_IDENTITY}}",
+          "content": "Désactiver l’identité selon la date et la procédure de départ validées.",
+          "state": 1,
+          "group_source": "{{GROUP_IAM}}"
+        },
+        "step_mode": "conditional",
+        "condition_operator": "AND",
+        "conditions": []
+      },
+      {
+        "name": "Révoquer les accès applicatifs",
+        "action_class": "GlpiPlugin\\Glpiworkflow\\Action\\AddTaskAction",
+        "config": {
+          "tasktemplates_id": "{{TASK_REVOKE_ACCESS}}",
+          "content": "Révoquer les habilitations applicatives du collaborateur.",
+          "state": 1,
+          "group_source": "{{GROUP_APPS}}"
+        },
+        "step_mode": "blocking",
+        "condition_operator": "AND",
+        "conditions": [
+          {
+            "condition_class": "GlpiPlugin\\Glpiworkflow\\Condition\\PreviousWorkflowTaskDoneCondition",
+            "parameters": {}
+          }
+        ]
+      },
+      {
+        "name": "Récupérer le matériel",
+        "action_class": "GlpiPlugin\\Glpiworkflow\\Action\\AddTaskAction",
+        "config": {
+          "tasktemplates_id": "{{TASK_RECOVER_ASSET}}",
+          "content": "Récupérer et contrôler le matériel confié au collaborateur.",
+          "state": 1,
+          "group_source": "{{GROUP_WORKPLACE}}"
+        },
+        "step_mode": "blocking",
+        "condition_operator": "AND",
+        "conditions": [
+          {
+            "condition_class": "GlpiPlugin\\Glpiworkflow\\Condition\\PreviousWorkflowTaskDoneCondition",
+            "parameters": {}
+          }
+        ]
+      },
+      {
+        "name": "Traiter les données et services M365",
+        "action_class": "GlpiPlugin\\Glpiworkflow\\Action\\AddTaskAction",
+        "config": {
+          "tasktemplates_id": "{{TASK_DATA_HANDOVER}}",
+          "content": "Appliquer la procédure de transfert, délégation ou archivage des données et services M365.",
+          "state": 1,
+          "group_source": "{{GROUP_M365}}"
+        },
+        "step_mode": "blocking",
+        "condition_operator": "AND",
+        "conditions": [
+          {
+            "condition_class": "GlpiPlugin\\Glpiworkflow\\Condition\\PreviousWorkflowTaskDoneCondition",
+            "parameters": {}
+          }
+        ]
+      },
+      {
+        "name": "Résoudre l’offboarding",
+        "action_class": "GlpiPlugin\\Glpiworkflow\\Action\\AddSolutionAction",
+        "config": {
+          "content": "Offboarding terminé : les tâches de départ configurées ont été réalisées.",
+          "solutiontypes_id": 0
+        },
+        "step_mode": "blocking",
+        "condition_operator": "AND",
+        "conditions": [
+          {
+            "condition_class": "GlpiPlugin\\Glpiworkflow\\Condition\\PreviousWorkflowTaskDoneCondition",
+            "parameters": {}
+          }
+        ]
+      }
+    ]
+  }
+}

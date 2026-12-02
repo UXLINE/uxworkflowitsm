@@ -1,0 +1,135 @@
+{
+  "schema_version": 2,
+  "key": "internal-mobility",
+  "name": "Mobilité interne collaborateur",
+  "description": "Orchestre les changements d’habilitations, de poste et d’environnement lors d’une mobilité interne.",
+  "category": "Identité & collaborateurs",
+  "risk_level": "medium",
+  "prerequisites": [
+    "Le ticket doit être créé dans la catégorie de mobilité interne sélectionnée.",
+    "Les changements d’unités organisationnelles ou d’habilitations sont réalisés via tâches GLPI, sans appel API externe."
+  ],
+  "variables": {
+    "CATEGORY_MOBILITY": {
+      "label": "Catégorie ITIL - mobilité interne",
+      "type": "itilcategory",
+      "required": true
+    },
+    "GROUP_IAM": {
+      "label": "Groupe IAM / annuaire",
+      "type": "group",
+      "required": true
+    },
+    "GROUP_APPS": {
+      "label": "Groupe applications",
+      "type": "group",
+      "required": true
+    },
+    "GROUP_WORKPLACE": {
+      "label": "Groupe Workplace",
+      "type": "group",
+      "required": true
+    },
+    "TASK_IDENTITY": {
+      "label": "Modèle de tâche - identité",
+      "type": "tasktemplate",
+      "required": false
+    },
+    "TASK_APPS": {
+      "label": "Modèle de tâche - habilitations",
+      "type": "tasktemplate",
+      "required": false
+    },
+    "TASK_WORKPLACE": {
+      "label": "Modèle de tâche - poste",
+      "type": "tasktemplate",
+      "required": false
+    }
+  },
+  "workflow": {
+    "name": "Mobilité interne collaborateur",
+    "comment": "Modèle natif de mobilité interne, sans intégration externe.",
+    "itil_type": "Ticket",
+    "trigger": {
+      "event": "item_add_or_update",
+      "criteria": {
+        "operator": "AND",
+        "criteria": [
+          {
+            "field": "itilcategories_id",
+            "operator": "equals",
+            "value": "{{CATEGORY_MOBILITY}}"
+          }
+        ]
+      },
+      "reexecution_policy": "once_per_object"
+    },
+    "steps": [
+      {
+        "name": "Adapter l’identité",
+        "action_class": "GlpiPlugin\\Glpiworkflow\\Action\\AddTaskAction",
+        "config": {
+          "tasktemplates_id": "{{TASK_IDENTITY}}",
+          "content": "Adapter l’identité et les attributs nécessaires à la mobilité interne.",
+          "state": 1,
+          "group_source": "{{GROUP_IAM}}"
+        },
+        "step_mode": "conditional",
+        "condition_operator": "AND",
+        "conditions": []
+      },
+      {
+        "name": "Adapter les habilitations",
+        "action_class": "GlpiPlugin\\Glpiworkflow\\Action\\AddTaskAction",
+        "config": {
+          "tasktemplates_id": "{{TASK_APPS}}",
+          "content": "Ajouter ou retirer les habilitations applicatives prévues par la mobilité.",
+          "state": 1,
+          "group_source": "{{GROUP_APPS}}"
+        },
+        "step_mode": "blocking",
+        "condition_operator": "AND",
+        "conditions": [
+          {
+            "condition_class": "GlpiPlugin\\Glpiworkflow\\Condition\\PreviousWorkflowTaskDoneCondition",
+            "parameters": {}
+          }
+        ]
+      },
+      {
+        "name": "Adapter le poste de travail",
+        "action_class": "GlpiPlugin\\Glpiworkflow\\Action\\AddTaskAction",
+        "config": {
+          "tasktemplates_id": "{{TASK_WORKPLACE}}",
+          "content": "Adapter le poste, les périphériques et la configuration utilisateur si nécessaire.",
+          "state": 1,
+          "group_source": "{{GROUP_WORKPLACE}}"
+        },
+        "step_mode": "blocking",
+        "condition_operator": "AND",
+        "conditions": [
+          {
+            "condition_class": "GlpiPlugin\\Glpiworkflow\\Condition\\PreviousWorkflowTaskDoneCondition",
+            "parameters": {}
+          }
+        ]
+      },
+      {
+        "name": "Résoudre la mobilité",
+        "action_class": "GlpiPlugin\\Glpiworkflow\\Action\\AddSolutionAction",
+        "config": {
+          "content": "Mobilité interne traitée : les étapes configurées ont été réalisées.",
+          "solutiontypes_id": 0
+        },
+        "step_mode": "blocking",
+        "condition_operator": "AND",
+        "conditions": [
+          {
+            "condition_class": "GlpiPlugin\\Glpiworkflow\\Condition\\PreviousWorkflowTaskDoneCondition",
+            "parameters": {}
+          }
+        ]
+      }
+    ]
+  }
+}

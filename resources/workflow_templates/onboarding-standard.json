@@ -1,0 +1,179 @@
+{
+  "schema_version": 2,
+  "key": "onboarding-standard",
+  "name": "Onboarding collaborateur - standard",
+  "description": "Orchestre les tâches d’identité, M365, poste de travail et applications, puis affecte le matériel lié au bénéficiaire observateur.",
+  "category": "Identité & collaborateurs",
+  "risk_level": "medium",
+  "prerequisites": [
+    "Le ticket doit être créé dans la catégorie d’onboarding sélectionnée.",
+    "Le futur collaborateur doit être ajouté comme observateur avant l’étape d’affectation du matériel.",
+    "Au moins un matériel doit être lié au ticket avant l’étape d’affectation.",
+    "Les actions de création AD/M365 restent des tâches GLPI : ce modèle n’appelle aucune API externe."
+  ],
+  "variables": {
+    "CATEGORY_ONBOARDING": {
+      "label": "Catégorie ITIL - onboarding",
+      "type": "itilcategory",
+      "required": true
+    },
+    "GROUP_IAM": {
+      "label": "Groupe IAM / annuaire",
+      "type": "group",
+      "required": true
+    },
+    "GROUP_M365": {
+      "label": "Groupe Microsoft 365",
+      "type": "group",
+      "required": true
+    },
+    "GROUP_WORKPLACE": {
+      "label": "Groupe Workplace / poste de travail",
+      "type": "group",
+      "required": true
+    },
+    "GROUP_APPS": {
+      "label": "Groupe applications / habilitations",
+      "type": "group",
+      "required": true
+    },
+    "TASK_IDENTITY": {
+      "label": "Modèle de tâche - identité",
+      "type": "tasktemplate",
+      "required": false
+    },
+    "TASK_M365": {
+      "label": "Modèle de tâche - M365",
+      "type": "tasktemplate",
+      "required": false
+    },
+    "TASK_WORKPLACE": {
+      "label": "Modèle de tâche - poste de travail",
+      "type": "tasktemplate",
+      "required": false
+    },
+    "TASK_APPS": {
+      "label": "Modèle de tâche - habilitations",
+      "type": "tasktemplate",
+      "required": false
+    }
+  },
+  "workflow": {
+    "name": "Onboarding collaborateur - standard",
+    "comment": "Modèle natif GLPI Workflow Manager. Importé inactif ; vérifier les groupes, gabarits et prérequis avant activation.",
+    "itil_type": "Ticket",
+    "trigger": {
+      "event": "item_add_or_update",
+      "criteria": {
+        "operator": "AND",
+        "criteria": [
+          {
+            "field": "itilcategories_id",
+            "operator": "equals",
+            "value": "{{CATEGORY_ONBOARDING}}"
+          }
+        ]
+      },
+      "reexecution_policy": "once_per_object"
+    },
+    "steps": [
+      {
+        "name": "Créer / préparer l’identité",
+        "action_class": "GlpiPlugin\\Glpiworkflow\\Action\\AddTaskAction",
+        "config": {
+          "tasktemplates_id": "{{TASK_IDENTITY}}",
+          "content": "Créer ou préparer l’identité du collaborateur selon la procédure en vigueur.",
+          "state": 1,
+          "group_source": "{{GROUP_IAM}}"
+        },
+        "step_mode": "conditional",
+        "condition_operator": "AND",
+        "conditions": []
+      },
+      {
+        "name": "Préparer Microsoft 365",
+        "action_class": "GlpiPlugin\\Glpiworkflow\\Action\\AddTaskAction",
+        "config": {
+          "tasktemplates_id": "{{TASK_M365}}",
+          "content": "Préparer les services Microsoft 365 requis pour le collaborateur.",
+          "state": 1,
+          "group_source": "{{GROUP_M365}}"
+        },
+        "step_mode": "blocking",
+        "condition_operator": "AND",
+        "conditions": [
+          {
+            "condition_class": "GlpiPlugin\\Glpiworkflow\\Condition\\PreviousWorkflowTaskDoneCondition",
+            "parameters": {}
+          }
+        ]
+      },
+      {
+        "name": "Préparer le poste de travail",
+        "action_class": "GlpiPlugin\\Glpiworkflow\\Action\\AddTaskAction",
+        "config": {
+          "tasktemplates_id": "{{TASK_WORKPLACE}}",
+          "content": "Préparer le poste de travail et les périphériques requis.",
+          "state": 1,
+          "group_source": "{{GROUP_WORKPLACE}}"
+        },
+        "step_mode": "blocking",
+        "condition_operator": "AND",
+        "conditions": [
+          {
+            "condition_class": "GlpiPlugin\\Glpiworkflow\\Condition\\PreviousWorkflowTaskDoneCondition",
+            "parameters": {}
+          }
+        ]
+      },
+      {
+        "name": "Préparer les accès applicatifs",
+        "action_class": "GlpiPlugin\\Glpiworkflow\\Action\\AddTaskAction",
+        "config": {
+          "tasktemplates_id": "{{TASK_APPS}}",
+          "content": "Appliquer les habilitations applicatives validées pour le collaborateur.",
+          "state": 1,
+          "group_source": "{{GROUP_APPS}}"
+        },
+        "step_mode": "blocking",
+        "condition_operator": "AND",
+        "conditions": [
+          {
+            "condition_class": "GlpiPlugin\\Glpiworkflow\\Condition\\PreviousWorkflowTaskDoneCondition",
+            "parameters": {}
+          }
+        ]
+      },
+      {
+        "name": "Affecter le matériel au bénéficiaire",
+        "action_class": "GlpiPlugin\\Glpiworkflow\\Action\\AssignAssetToObserverAction",
+        "config": {
+          "itemtype_filter": ""
+        },
+        "step_mode": "blocking",
+        "condition_operator": "AND",
+        "conditions": [
+          {
+            "condition_class": "GlpiPlugin\\Glpiworkflow\\Condition\\PreviousWorkflowTaskDoneCondition",
+            "parameters": {}
+          },
+          {
+            "condition_class": "GlpiPlugin\\Glpiworkflow\\Condition\\AssetLinkedCondition",
+            "parameters": {}
+          }
+        ]
+      },
+      {
+        "name": "Résoudre l’onboarding",
+        "action_class": "GlpiPlugin\\Glpiworkflow\\Action\\AddSolutionAction",
+        "config": {
+          "content": "Onboarding terminé : les étapes configurées du workflow ont été réalisées.",
+          "solutiontypes_id": 0
+        },
+        "step_mode": "conditional",
+        "condition_operator": "AND",
+        "conditions": []
+      }
+    ]
+  }
+}

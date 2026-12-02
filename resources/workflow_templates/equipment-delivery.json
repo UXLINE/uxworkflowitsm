@@ -1,0 +1,94 @@
+{
+  "schema_version": 2,
+  "key": "equipment-delivery",
+  "name": "Mise à disposition d’un équipement",
+  "description": "Prépare une livraison de matériel, attend qu’un asset soit lié au ticket puis l’affecte au demandeur.",
+  "category": "Asset Management",
+  "risk_level": "medium",
+  "prerequisites": [
+    "Le ticket doit être créé dans la catégorie de mise à disposition sélectionnée.",
+    "Le matériel doit être lié au ticket avant l’étape d’affectation.",
+    "L’asset ciblé doit disposer d’un champ users_id pris en charge par l’action actuelle."
+  ],
+  "variables": {
+    "CATEGORY_EQUIPMENT": {
+      "label": "Catégorie ITIL - mise à disposition matériel",
+      "type": "itilcategory",
+      "required": true
+    },
+    "GROUP_WORKPLACE": {
+      "label": "Groupe Workplace / parc",
+      "type": "group",
+      "required": true
+    },
+    "TASK_PREPARE": {
+      "label": "Modèle de tâche - préparation matériel",
+      "type": "tasktemplate",
+      "required": false
+    }
+  },
+  "workflow": {
+    "name": "Mise à disposition d’un équipement",
+    "comment": "Modèle de livraison de matériel utilisant uniquement les actions natives du plugin.",
+    "itil_type": "Ticket",
+    "trigger": {
+      "event": "item_add_or_update",
+      "criteria": {
+        "operator": "AND",
+        "criteria": [
+          {
+            "field": "itilcategories_id",
+            "operator": "equals",
+            "value": "{{CATEGORY_EQUIPMENT}}"
+          }
+        ]
+      },
+      "reexecution_policy": "once_per_object"
+    },
+    "steps": [
+      {
+        "name": "Préparer le matériel",
+        "action_class": "GlpiPlugin\\Glpiworkflow\\Action\\AddTaskAction",
+        "config": {
+          "tasktemplates_id": "{{TASK_PREPARE}}",
+          "content": "Préparer, inventorier et lier le matériel au ticket avant livraison.",
+          "state": 1,
+          "group_source": "{{GROUP_WORKPLACE}}"
+        },
+        "step_mode": "conditional",
+        "condition_operator": "AND",
+        "conditions": []
+      },
+      {
+        "name": "Affecter le matériel au demandeur",
+        "action_class": "GlpiPlugin\\Glpiworkflow\\Action\\AssignAssetToRequesterAction",
+        "config": {
+          "itemtype_filter": ""
+        },
+        "step_mode": "blocking",
+        "condition_operator": "AND",
+        "conditions": [
+          {
+            "condition_class": "GlpiPlugin\\Glpiworkflow\\Condition\\PreviousWorkflowTaskDoneCondition",
+            "parameters": {}
+          },
+          {
+            "condition_class": "GlpiPlugin\\Glpiworkflow\\Condition\\AssetLinkedCondition",
+            "parameters": {}
+          }
+        ]
+      },
+      {
+        "name": "Résoudre la mise à disposition",
+        "action_class": "GlpiPlugin\\Glpiworkflow\\Action\\AddSolutionAction",
+        "config": {
+          "content": "Matériel préparé et affecté au demandeur du ticket.",
+          "solutiontypes_id": 0
+        },
+        "step_mode": "conditional",
+        "condition_operator": "AND",
+        "conditions": []
+      }
+    ]
+  }
+}

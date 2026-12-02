@@ -1,0 +1,85 @@
+{
+  "schema_version": 2,
+  "key": "major-incident-escalation",
+  "name": "Incident majeur - escalade immédiate",
+  "description": "Affecte automatiquement un incident majeur au groupe de crise, ajoute un suivi interne et crée une tâche de coordination.",
+  "category": "Incident Management",
+  "risk_level": "high",
+  "prerequisites": [
+    "La condition native Incident majeur correspond à un ticket Incident avec priorité Majeure (6).",
+    "Le workflow ne crée pas de pont de crise ni de notification externe : il orchestre uniquement les objets GLPI disponibles."
+  ],
+  "variables": {
+    "GROUP_MAJOR_INCIDENT": {
+      "label": "Groupe incident majeur / crise",
+      "type": "group",
+      "required": true
+    },
+    "TASK_COORDINATION": {
+      "label": "Modèle de tâche - coordination incident majeur",
+      "type": "tasktemplate",
+      "required": false
+    }
+  },
+  "workflow": {
+    "name": "Incident majeur - escalade immédiate",
+    "comment": "Le workflow s’arrête après création des éléments de coordination ; il ne résout jamais automatiquement un incident majeur.",
+    "itil_type": "Ticket",
+    "trigger": {
+      "event": "item_add_or_update",
+      "criteria": {
+        "operator": "AND",
+        "criteria": [
+          {
+            "field": "type",
+            "operator": "equals",
+            "value": 1
+          },
+          {
+            "field": "priority",
+            "operator": "greater_or_equal",
+            "value": 6
+          }
+        ]
+      },
+      "reexecution_policy": "once_per_object"
+    },
+    "steps": [
+      {
+        "name": "Affecter au groupe incident majeur",
+        "action_class": "GlpiPlugin\\Glpiworkflow\\Action\\AssignGroupAction",
+        "config": {
+          "groups_id": "{{GROUP_MAJOR_INCIDENT}}"
+        },
+        "step_mode": "conditional",
+        "condition_operator": "AND",
+        "conditions": []
+      },
+      {
+        "name": "Tracer l’escalade",
+        "action_class": "GlpiPlugin\\Glpiworkflow\\Action\\AddFollowupAction",
+        "config": {
+          "content": "Incident majeur détecté : workflow d’escalade activé et groupe de crise affecté.",
+          "is_private": 1,
+          "requesttypes_id": 0
+        },
+        "step_mode": "conditional",
+        "condition_operator": "AND",
+        "conditions": []
+      },
+      {
+        "name": "Créer la tâche de coordination",
+        "action_class": "GlpiPlugin\\Glpiworkflow\\Action\\AddTaskAction",
+        "config": {
+          "tasktemplates_id": "{{TASK_COORDINATION}}",
+          "content": "Piloter la qualification, la coordination et les communications de l’incident majeur.",
+          "state": 1,
+          "group_source": "{{GROUP_MAJOR_INCIDENT}}"
+        },
+        "step_mode": "conditional",
+        "condition_operator": "AND",
+        "conditions": []
+      }
+    ]
+  }
+}

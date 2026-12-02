@@ -1,0 +1,97 @@
+{
+  "schema_version": 2,
+  "key": "sla-ttr-warning",
+  "name": "SLA TTR - alerte avant dépassement",
+  "description": "Attend qu’un ticket prioritaire approche de son échéance de résolution puis l’escalade vers un groupe défini.",
+  "category": "Incident Management",
+  "risk_level": "medium",
+  "prerequisites": [
+    "Le ticket doit avoir une échéance time_to_resolve calculée par GLPI.",
+    "Le cron resumePendingWorkflows doit être actif pour réévaluer la condition temporelle."
+  ],
+  "variables": {
+    "PRIORITY_MIN": {
+      "label": "Priorité minimale",
+      "type": "choice",
+      "required": true,
+      "default": "4",
+      "options": [
+        {
+          "id": "4",
+          "name": "Haute (4)"
+        },
+        {
+          "id": "5",
+          "name": "Très haute (5)"
+        },
+        {
+          "id": "6",
+          "name": "Majeure (6)"
+        }
+      ]
+    },
+    "MINUTES_BEFORE": {
+      "label": "Minutes avant échéance",
+      "type": "number",
+      "required": true,
+      "default": 30,
+      "min": 1,
+      "max": 1440
+    },
+    "GROUP_ESCALATION": {
+      "label": "Groupe d’escalade SLA",
+      "type": "group",
+      "required": true
+    }
+  },
+  "workflow": {
+    "name": "SLA TTR - alerte avant dépassement",
+    "comment": "Workflow temporel : l’exécution démarre sur les tickets ayant la priorité minimale puis attend le seuil SLA.",
+    "itil_type": "Ticket",
+    "trigger": {
+      "event": "item_add_or_update",
+      "criteria": {
+        "operator": "AND",
+        "criteria": [
+          {
+            "field": "priority",
+            "operator": "greater_or_equal",
+            "value": "{{PRIORITY_MIN}}"
+          }
+        ]
+      },
+      "reexecution_policy": "once_per_object"
+    },
+    "steps": [
+      {
+        "name": "Attendre le seuil d’alerte SLA",
+        "action_class": "GlpiPlugin\\Glpiworkflow\\Action\\AddFollowupAction",
+        "config": {
+          "content": "Alerte workflow : le SLA de résolution approche de son échéance.",
+          "is_private": 1,
+          "requesttypes_id": 0
+        },
+        "step_mode": "blocking",
+        "condition_operator": "AND",
+        "conditions": [
+          {
+            "condition_class": "GlpiPlugin\\Glpiworkflow\\Condition\\SlaAboutToBreachCondition",
+            "parameters": {
+              "minutes_before": "{{MINUTES_BEFORE}}"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Escalader au groupe SLA",
+        "action_class": "GlpiPlugin\\Glpiworkflow\\Action\\AssignGroupAction",
+        "config": {
+          "groups_id": "{{GROUP_ESCALATION}}"
+        },
+        "step_mode": "conditional",
+        "condition_operator": "AND",
+        "conditions": []
+      }
+    ]
+  }
+}

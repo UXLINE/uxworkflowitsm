@@ -1,0 +1,82 @@
+{
+  "schema_version": 2,
+  "key": "aged-service-request",
+  "name": "Demande vieillissante - escalade",
+  "description": "Pour une catégorie de demande donnée, attend un âge configurable puis ajoute un suivi interne et escalade vers un groupe.",
+  "category": "Service Desk",
+  "risk_level": "medium",
+  "prerequisites": [
+    "Le ticket doit être créé dans la catégorie sélectionnée.",
+    "Le cron resumePendingWorkflows doit être actif."
+  ],
+  "variables": {
+    "CATEGORY_REQUEST": {
+      "label": "Catégorie ITIL surveillée",
+      "type": "itilcategory",
+      "required": true
+    },
+    "OPEN_HOURS": {
+      "label": "Âge maximal avant escalade (heures)",
+      "type": "number",
+      "required": true,
+      "default": 72,
+      "min": 1,
+      "max": 8760
+    },
+    "GROUP_ESCALATION": {
+      "label": "Groupe d’escalade",
+      "type": "group",
+      "required": true
+    }
+  },
+  "workflow": {
+    "name": "Demande vieillissante - escalade",
+    "comment": "Le modèle surveille uniquement les tickets de la catégorie sélectionnée grâce au filtre de déclenchement du workflow.",
+    "itil_type": "Ticket",
+    "trigger": {
+      "event": "item_add_or_update",
+      "criteria": {
+        "operator": "AND",
+        "criteria": [
+          {
+            "field": "itilcategories_id",
+            "operator": "equals",
+            "value": "{{CATEGORY_REQUEST}}"
+          }
+        ]
+      },
+      "reexecution_policy": "once_per_object"
+    },
+    "steps": [
+      {
+        "name": "Attendre le seuil d’ancienneté",
+        "action_class": "GlpiPlugin\\Glpiworkflow\\Action\\AddFollowupAction",
+        "config": {
+          "content": "Escalade automatique : la demande est ouverte depuis plus longtemps que le seuil configuré.",
+          "is_private": 1,
+          "requesttypes_id": 0
+        },
+        "step_mode": "blocking",
+        "condition_operator": "AND",
+        "conditions": [
+          {
+            "condition_class": "GlpiPlugin\\Glpiworkflow\\Condition\\TicketOpenedSinceCondition",
+            "parameters": {
+              "hours": "{{OPEN_HOURS}}"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Escalader la demande",
+        "action_class": "GlpiPlugin\\Glpiworkflow\\Action\\AssignGroupAction",
+        "config": {
+          "groups_id": "{{GROUP_ESCALATION}}"
+        },
+        "step_mode": "conditional",
+        "condition_operator": "AND",
+        "conditions": []
+      }
+    ]
+  }
+}

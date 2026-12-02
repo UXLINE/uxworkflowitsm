@@ -1,0 +1,89 @@
+{
+  "schema_version": 2,
+  "key": "sla-ttr-breached",
+  "name": "SLA TTR - dépassement",
+  "description": "Attend le dépassement du SLA de résolution d’un ticket prioritaire puis l’escalade et trace l’événement.",
+  "category": "Incident Management",
+  "risk_level": "high",
+  "prerequisites": [
+    "Le ticket doit avoir une échéance time_to_resolve calculée par GLPI.",
+    "Le cron resumePendingWorkflows doit être actif."
+  ],
+  "variables": {
+    "PRIORITY_MIN": {
+      "label": "Priorité minimale",
+      "type": "choice",
+      "required": true,
+      "default": "4",
+      "options": [
+        {
+          "id": "4",
+          "name": "Haute (4)"
+        },
+        {
+          "id": "5",
+          "name": "Très haute (5)"
+        },
+        {
+          "id": "6",
+          "name": "Majeure (6)"
+        }
+      ]
+    },
+    "GROUP_ESCALATION": {
+      "label": "Groupe d’escalade SLA",
+      "type": "group",
+      "required": true
+    }
+  },
+  "workflow": {
+    "name": "SLA TTR - dépassement",
+    "comment": "Le workflow ne modifie pas les SLA ; il réagit à l’échéance calculée par GLPI.",
+    "itil_type": "Ticket",
+    "trigger": {
+      "event": "item_add_or_update",
+      "criteria": {
+        "operator": "AND",
+        "criteria": [
+          {
+            "field": "priority",
+            "operator": "greater_or_equal",
+            "value": "{{PRIORITY_MIN}}"
+          }
+        ]
+      },
+      "reexecution_policy": "once_per_object"
+    },
+    "steps": [
+      {
+        "name": "Attendre le dépassement du SLA",
+        "action_class": "GlpiPlugin\\Glpiworkflow\\Action\\AddFollowupAction",
+        "config": {
+          "content": "Alerte workflow : le SLA de résolution est dépassé.",
+          "is_private": 1,
+          "requesttypes_id": 0
+        },
+        "step_mode": "blocking",
+        "condition_operator": "AND",
+        "conditions": [
+          {
+            "condition_class": "GlpiPlugin\\Glpiworkflow\\Condition\\SlaBreachedCondition",
+            "parameters": {
+              "sla_type": "ttr"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Escalader le ticket",
+        "action_class": "GlpiPlugin\\Glpiworkflow\\Action\\AssignGroupAction",
+        "config": {
+          "groups_id": "{{GROUP_ESCALATION}}"
+        },
+        "step_mode": "conditional",
+        "condition_operator": "AND",
+        "conditions": []
+      }
+    ]
+  }
+}

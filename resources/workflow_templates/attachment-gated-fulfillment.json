@@ -1,0 +1,78 @@
+{
+  "schema_version": 2,
+  "key": "attachment-gated-fulfillment",
+  "name": "Demande avec justificatif - passage back-office",
+  "description": "Attend qu’une pièce jointe soit ajoutée à une demande puis l’affecte au back-office et crée la tâche de traitement.",
+  "category": "Request Fulfilment",
+  "risk_level": "low",
+  "prerequisites": [
+    "Le ticket doit être créé dans la catégorie sélectionnée.",
+    "Le workflow attend une pièce jointe détectée par la condition native AttachmentAddedCondition."
+  ],
+  "variables": {
+    "CATEGORY_REQUEST": {
+      "label": "Catégorie ITIL de la demande",
+      "type": "itilcategory",
+      "required": true
+    },
+    "GROUP_BACKOFFICE": {
+      "label": "Groupe back-office",
+      "type": "group",
+      "required": true
+    },
+    "TASK_PROCESS": {
+      "label": "Modèle de tâche - traitement back-office",
+      "type": "tasktemplate",
+      "required": false
+    }
+  },
+  "workflow": {
+    "name": "Demande avec justificatif - passage back-office",
+    "comment": "Le modèle ne vérifie pas le type ni le contenu de la pièce jointe ; il vérifie uniquement qu’une pièce jointe est présente.",
+    "itil_type": "Ticket",
+    "trigger": {
+      "event": "item_add_or_update",
+      "criteria": {
+        "operator": "AND",
+        "criteria": [
+          {
+            "field": "itilcategories_id",
+            "operator": "equals",
+            "value": "{{CATEGORY_REQUEST}}"
+          }
+        ]
+      },
+      "reexecution_policy": "once_per_object"
+    },
+    "steps": [
+      {
+        "name": "Attendre le justificatif",
+        "action_class": "GlpiPlugin\\Glpiworkflow\\Action\\AssignGroupAction",
+        "config": {
+          "groups_id": "{{GROUP_BACKOFFICE}}"
+        },
+        "step_mode": "blocking",
+        "condition_operator": "AND",
+        "conditions": [
+          {
+            "condition_class": "GlpiPlugin\\Glpiworkflow\\Condition\\AttachmentAddedCondition",
+            "parameters": {}
+          }
+        ]
+      },
+      {
+        "name": "Créer la tâche back-office",
+        "action_class": "GlpiPlugin\\Glpiworkflow\\Action\\AddTaskAction",
+        "config": {
+          "tasktemplates_id": "{{TASK_PROCESS}}",
+          "content": "Traiter la demande après réception du justificatif requis.",
+          "state": 1,
+          "group_source": "{{GROUP_BACKOFFICE}}"
+        },
+        "step_mode": "conditional",
+        "condition_operator": "AND",
+        "conditions": []
+      }
+    ]
+  }
+}

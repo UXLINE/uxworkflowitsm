@@ -1,0 +1,77 @@
+{
+  "schema_version": 2,
+  "key": "pending-ticket-reminder",
+  "name": "Ticket en attente - relance après délai",
+  "description": "Quand un ticket passe en attente, le workflow patiente N heures puis ajoute une relance et réaffecte le ticket à un groupe.",
+  "category": "Service Desk",
+  "risk_level": "low",
+  "prerequisites": [
+    "La condition TicketPendingSinceCondition se base sur le statut En attente (4) et sur date_mod.",
+    "Le cron resumePendingWorkflows doit être actif pour la réévaluation après N heures."
+  ],
+  "variables": {
+    "PENDING_HOURS": {
+      "label": "Délai de relance en heures",
+      "type": "number",
+      "required": true,
+      "default": 48,
+      "min": 1,
+      "max": 2160
+    },
+    "GROUP_FOLLOWUP": {
+      "label": "Groupe chargé de la relance",
+      "type": "group",
+      "required": true
+    }
+  },
+  "workflow": {
+    "name": "Ticket en attente - relance après délai",
+    "comment": "Une relance distincte peut être créée à chaque nouvelle transition du ticket vers le statut En attente.",
+    "itil_type": "Ticket",
+    "trigger": {
+      "event": "item_update",
+      "criteria": {
+        "operator": "AND",
+        "criteria": [
+          {
+            "field": "status",
+            "operator": "becomes",
+            "value": 4
+          }
+        ]
+      },
+      "reexecution_policy": "once_per_transition"
+    },
+    "steps": [
+      {
+        "name": "Attendre le délai de relance",
+        "action_class": "GlpiPlugin\\Glpiworkflow\\Action\\AddFollowupAction",
+        "config": {
+          "content": "Relance automatique : ce ticket est en attente depuis le délai configuré. Merci de vérifier si une action est requise.",
+          "is_private": 0,
+          "requesttypes_id": 0
+        },
+        "step_mode": "blocking",
+        "condition_operator": "AND",
+        "conditions": [
+          {
+            "condition_class": "GlpiPlugin\\Glpiworkflow\\Condition\\TicketPendingSinceCondition",
+            "parameters": {
+              "hours": "{{PENDING_HOURS}}"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Réaffecter pour suivi",
+        "action_class": "GlpiPlugin\\Glpiworkflow\\Action\\AssignGroupAction",
+        "config": {
+          "groups_id": "{{GROUP_FOLLOWUP}}"
+        },
+        "step_mode": "conditional",
+        "condition_operator": "AND",
+        "conditions": []
+      }
+    ]
+  }
+}
