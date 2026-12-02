@@ -1,0 +1,113 @@
+{
+  "schema_version": 4,
+  "workflow": {
+    "name": "Recette visuelle : incident ou demande",
+    "comment": "Lancer manuellement ce workflow sur un incident et une demande de recette. Chaque ticket reçoit un suivi privé distinct.",
+    "entities_id": 0,
+    "is_recursive": 0,
+    "itil_type": "Ticket",
+    "trigger_event": "manual",
+    "reexecution_policy": "once_per_object",
+    "steps": [
+      {
+        "name": "Suivi OUI",
+        "action_class": "GlpiPlugin\\Glpiworkflow\\Action\\AddFollowupAction",
+        "config": {
+          "content": "Recette OUI",
+          "is_private": 1
+        },
+        "is_active": 1,
+        "step_mode": "conditional",
+        "condition_operator": "AND",
+        "conditions": []
+      },
+      {
+        "name": "Suivi NON",
+        "action_class": "GlpiPlugin\\Glpiworkflow\\Action\\AddFollowupAction",
+        "config": {
+          "content": "Recette NON",
+          "is_private": 1
+        },
+        "is_active": 1,
+        "step_mode": "conditional",
+        "condition_operator": "AND",
+        "conditions": []
+      }
+    ],
+    "graph": {
+      "nodes": [
+        {
+          "id": "condition",
+          "type": "condition",
+          "x": 300,
+          "y": 160,
+          "conditions": [
+            {
+              "condition_class": "GlpiPlugin\\Glpiworkflow\\Condition\\FieldComparisonCondition",
+              "parameters": {
+                "field": "type",
+                "operator": "=",
+                "value": "1"
+              }
+            }
+          ],
+          "condition_operator": "AND",
+          "name": "Le ticket est-il un incident ?"
+        },
+        {
+          "id": "start",
+          "type": "start",
+          "x": 32,
+          "y": 160
+        },
+        {
+          "id": "yes_action",
+          "type": "action",
+          "x": 580,
+          "y": 40,
+          "step_index": 0
+        },
+        {
+          "id": "no_action",
+          "type": "action",
+          "x": 580,
+          "y": 290,
+          "step_index": 1
+        },
+        {
+          "id": "end",
+          "type": "end",
+          "x": 850,
+          "y": 160
+        }
+      ],
+      "edges": [
+        {
+          "from": "start",
+          "port": "next",
+          "to": "condition"
+        },
+        {
+          "from": "condition",
+          "port": "yes",
+          "to": "yes_action"
+        },
+        {
+          "from": "condition",
+          "port": "no",
+          "to": "no_action"
+        },
+        {
+          "from": "yes_action",
+          "port": "next",
+          "to": "end"
+        },
+        {
+          "from": "no_action",
+          "port": "next",
+          "to": "end"
+        }
+      ]
+    }
+  }
+}
