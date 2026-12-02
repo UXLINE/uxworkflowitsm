@@ -1,0 +1,279 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/glpiworkflow/workflow-template.schema.json",
+  "title": "GLPI Workflow Manager template",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "key",
+    "name",
+    "description",
+    "category",
+    "variables",
+    "workflow"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "enum": [1, 2]
+    },
+    "key": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,63}$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "category": {
+      "type": "string",
+      "minLength": 1
+    },
+    "risk_level": {
+      "type": "string",
+      "enum": ["low", "medium", "high"]
+    },
+    "prerequisites": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "variables": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[A-Z][A-Z0-9_]{1,63}$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/variable"
+      }
+    },
+    "workflow": {
+      "$ref": "#/$defs/workflow"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "schema_version": {"const": 1}
+        },
+        "required": ["schema_version"]
+      },
+      "then": {
+        "properties": {
+          "workflow": {
+            "properties": {
+              "trigger": {"$ref": "#/$defs/legacyTrigger"}
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema_version": {"const": 2}
+        },
+        "required": ["schema_version"]
+      },
+      "then": {
+        "properties": {
+          "workflow": {
+            "properties": {
+              "trigger": {"$ref": "#/$defs/triggerV2"}
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "variable": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["label", "type", "required"],
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "itilcategory",
+            "group",
+            "tasktemplate",
+            "calendar",
+            "assetstate",
+            "kbcategory",
+            "number",
+            "text",
+            "choice"
+          ]
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "description": {
+          "type": "string"
+        },
+        "default": {},
+        "min": {
+          "type": "integer"
+        },
+        "max": {
+          "type": "integer"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "name"],
+            "properties": {
+              "id": {},
+              "name": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "workflow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "itil_type", "steps"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "comment": {
+          "type": "string"
+        },
+        "itil_type": {
+          "type": "string",
+          "enum": ["Ticket", "Problem", "Change"]
+        },
+        "trigger": {},
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "items": {
+            "$ref": "#/$defs/step"
+          }
+        }
+      }
+    },
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "action_class"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "action_class": {
+          "type": "string",
+          "minLength": 1
+        },
+        "config": {
+          "type": "object"
+        },
+        "step_mode": {
+          "type": "string",
+          "enum": ["blocking", "conditional"]
+        },
+        "condition_operator": {
+          "type": "string",
+          "enum": ["AND", "OR"]
+        },
+        "conditions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/condition"
+          }
+        }
+      }
+    },
+    "condition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["condition_class", "parameters"],
+      "properties": {
+        "condition_class": {
+          "type": "string",
+          "minLength": 1
+        },
+        "parameters": {
+          "type": "object"
+        }
+      }
+    },
+    "legacyTrigger": {
+      "$ref": "#/$defs/condition"
+    },
+    "triggerV2": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["event", "criteria", "reexecution_policy"],
+      "properties": {
+        "event": {
+          "type": "string",
+          "enum": ["item_add", "item_update", "item_add_or_update"]
+        },
+        "criteria": {
+          "$ref": "#/$defs/triggerCriteria"
+        },
+        "reexecution_policy": {
+          "type": "string",
+          "enum": ["once_per_object", "once_per_transition", "on_matching_event"]
+        }
+      }
+    },
+    "triggerCriteria": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["operator", "criteria"],
+      "properties": {
+        "operator": {
+          "type": "string",
+          "enum": ["AND", "OR"]
+        },
+        "criteria": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/triggerCriterion"
+          }
+        }
+      }
+    },
+    "triggerCriterion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["field", "operator", "value"],
+      "properties": {
+        "field": {
+          "type": "string",
+          "enum": ["status", "type", "urgency", "impact", "priority", "itilcategories_id", "entities_id"]
+        },
+        "operator": {
+          "type": "string",
+          "enum": ["equals", "not_equals", "greater_than", "greater_or_equal", "less_than", "less_or_equal", "becomes"]
+        },
+        "value": {}
+      }
+    }
+  }
+}

@@ -1,0 +1,359 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Export d’un workflow graphique GLPIWorkflow",
+  "description": "Format de transfert des brouillons et des workflows publiés. Le serveur contrôle les références GLPI, les droits et la topologie avant publication.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "workflow"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 4
+    },
+    "workflow": {
+      "type": "object",
+      "required": [
+        "name",
+        "itil_type",
+        "steps",
+        "graph"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "comment": {
+          "type": "string",
+          "maxLength": 8000
+        },
+        "entities_id": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "is_recursive": {
+          "enum": [
+            0,
+            1,
+            false,
+            true
+          ]
+        },
+        "itil_type": {
+          "enum": [
+            "Ticket",
+            "Problem",
+            "Change"
+          ]
+        },
+        "steps": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/step"
+          }
+        },
+        "graph": {
+          "$ref": "#/$defs/graph"
+        },
+        "trigger_event": {
+          "type": "string"
+        },
+        "trigger_criteria": {
+          "type": "object"
+        },
+        "trigger_condition_class": {
+          "type": "string"
+        },
+        "trigger_parameters": {
+          "$ref": "#/$defs/parameters"
+        },
+        "reexecution_policy": {
+          "type": "string"
+        },
+        "schedule": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+    },
+    "coordinate": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000
+    },
+    "parameters": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "number",
+              "string",
+              "boolean",
+              "null"
+            ]
+          }
+        },
+        {
+          "type": "array",
+          "maxItems": 0
+        }
+      ]
+    },
+    "conditions": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "required": [
+          "condition_class"
+        ],
+        "properties": {
+          "condition_class": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "parameters": {
+            "$ref": "#/$defs/parameters"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "step": {
+      "type": "object",
+      "required": [
+        "action_class",
+        "step_mode",
+        "condition_operator",
+        "conditions"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "action_class": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "config": {
+          "$ref": "#/$defs/parameters"
+        },
+        "is_active": {
+          "enum": [
+            0,
+            1,
+            true,
+            false
+          ]
+        },
+        "step_order": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "step_mode": {
+          "enum": [
+            "conditional",
+            "blocking"
+          ]
+        },
+        "condition_operator": {
+          "enum": [
+            "AND",
+            "OR"
+          ]
+        },
+        "conditions": {
+          "$ref": "#/$defs/conditions"
+        }
+      },
+      "additionalProperties": false
+    },
+    "graph": {
+      "type": "object",
+      "required": [
+        "nodes",
+        "edges"
+      ],
+      "properties": {
+        "nodes": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "$ref": "#/$defs/node"
+          }
+        },
+        "edges": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "$ref": "#/$defs/edge"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "node": {
+      "type": "object",
+      "required": [
+        "id",
+        "x",
+        "y",
+        "type"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "x": {
+          "$ref": "#/$defs/coordinate"
+        },
+        "y": {
+          "$ref": "#/$defs/coordinate"
+        },
+        "type": {
+          "enum": [
+            "start",
+            "end",
+            "condition",
+            "action"
+          ]
+        },
+        "step_index": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 49
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "conditions": {
+          "$ref": "#/$defs/conditions"
+        },
+        "condition_operator": {
+          "enum": [
+            "AND",
+            "OR"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "properties": {
+            "type": {
+              "enum": [
+                "start",
+                "end"
+              ]
+            }
+          },
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "step_index"
+                ]
+              },
+              {
+                "required": [
+                  "name"
+                ]
+              },
+              {
+                "required": [
+                  "conditions"
+                ]
+              },
+              {
+                "required": [
+                  "condition_operator"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "action"
+            }
+          },
+          "required": [
+            "step_index"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "name"
+                ]
+              },
+              {
+                "required": [
+                  "conditions"
+                ]
+              },
+              {
+                "required": [
+                  "condition_operator"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "condition"
+            }
+          },
+          "required": [
+            "conditions",
+            "condition_operator"
+          ],
+          "not": {
+            "required": [
+              "step_index"
+            ]
+          }
+        }
+      ]
+    },
+    "edge": {
+      "type": "object",
+      "required": [
+        "from",
+        "to",
+        "port"
+      ],
+      "properties": {
+        "from": {
+          "$ref": "#/$defs/id"
+        },
+        "to": {
+          "$ref": "#/$defs/id"
+        },
+        "port": {
+          "enum": [
+            "next",
+            "yes",
+            "no"
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}
