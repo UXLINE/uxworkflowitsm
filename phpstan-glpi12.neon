@@ -1,0 +1,7 @@
+includes:
+    - phpstan-marketplace.neon
+
+parameters:
+    excludePaths:
+        analyse:
+            - src/Compat/Glpi11/*

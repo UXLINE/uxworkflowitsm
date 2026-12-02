@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<ruleset name="GLPIWorkflow">
+  <description>GLPI plugin PHP coding standard for production code and tests.</description>
+  <file>.</file>
+  <arg name="extensions" value="php"/>
+  <exclude-pattern>*/vendor/*</exclude-pattern>
+  <rule ref="./vendor/glpi-project/coding-standard/GlpiStandard"/>
+</ruleset>

@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<root>
+  <name>Workflows ITSM</name>
+  <key>glpiworkflow</key>
+  <state>dev</state>
+  <description>
+    <short>
+      <en>Visual ITSM workflow editor for GLPI with executable Yes/No branches.</en>
+      <fr>Éditeur visuel de workflows ITSM pour GLPI avec branches Oui/Non exécutables.</fr>
+    </short>
+    <long>
+      <en>GLPI plugin to define, visualize and execute branching ITSM workflows without additional development. 8 native actions (add task with template, followup, solution, status change, group assignment, asset assignment to requester or observer), 29 native conditions across 4 domains (service requests, incidents, asset management, knowledge base), AND/OR operators per step, blocking or conditional step behavior, dynamic group assignment, persistent state machine driven by two GLPI cron tasks, configurable reexecution policies, full execution log, per-profile rights management.</en>
+      <fr>Plugin GLPI permettant de dessiner et exécuter des workflows ITSM avec des embranchements sans développement supplémentaire. 8 actions natives (ajout de tâche avec gabarit, suivi, solution, changement de statut, affectation groupe, affectation matériel au demandeur ou à l'observateur), 29 conditions natives sur 4 domaines (demandes, incidents, parc, base de connaissances), opérateurs ET/OU par étape, comportement bloquant ou conditionnel, groupe dynamique, moteur asynchrone piloté par deux crons GLPI, politiques de réexécution configurables, journal d'exécution complet, gestion des droits par profil.</fr>
+    </long>
+  </description>
+  <homepage>https://github.com/UXLINE/uxworkflowitsm</homepage>
+  <download>https://raw.githubusercontent.com/UXLINE/uxworkflowitsm/main/packages/glpiworkflow-2.1.2.zip</download>
+  <issues>https://github.com/UXLINE/uxworkflowitsm/issues</issues>
+  <readme>https://github.com/UXLINE/uxworkflowitsm/blob/main/README.md</readme>
+  <changelog>https://github.com/UXLINE/uxworkflowitsm/blob/main/CHANGELOG.md</changelog>
+  <authors>
+    <author>Alexandre Thébaud</author>
+  </authors>
+  <versions>
+    <version>
+      <num>2.1.2</num>
+      <compatibility>&gt;=11.0.12 &lt;=12.0.99</compatibility>
+      <download_url>https://raw.githubusercontent.com/UXLINE/uxworkflowitsm/main/packages/glpiworkflow-2.1.2.zip</download_url>
+    </version>
+    <version>
+      <num>2.1.1</num>
+      <compatibility>&gt;=11.0.12 &lt;=12.0.99</compatibility>
+    </version>
+    <version>
+      <num>2.1.0</num>
+      <compatibility>&gt;=11.0.12 &lt;=12.0.99</compatibility>
+    </version>
+    <version>
+      <num>1.8.0</num>
+      <compatibility>~11.0.0</compatibility>
+      <download_url>https://github.com/Lexengan/workflowitsm/releases/download/v1.8.0/glpiworkflow-1.8.0.tar.gz</download_url>
+    </version>
+  </versions>
+  <langs>
+    <lang>fr_FR</lang>
+    <lang>en_GB</lang>
+  </langs>
+  <license>GPL v2+</license>
+  <tags>
+    <en>
+      <tag>workflow</tag>
+      <tag>automation</tag>
+      <tag>itsm</tag>
+      <tag>tasks</tag>
+      <tag>tickets</tag>
+      <tag>onboarding</tag>
+    </en>
+    <fr>
+      <tag>workflow</tag>
+      <tag>automatisation</tag>
+      <tag>itsm</tag>
+      <tag>tâches</tag>
+      <tag>tickets</tag>
+      <tag>onboarding</tag>
+    </fr>
+  </tags>
+</root>
